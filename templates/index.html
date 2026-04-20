@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EduPredict – Student Performance AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg:#050a12;--surface:#0a1120;--card:#0d1525;--border:#172035;
+      --accent:#00d4ff;--gold:#f5a623;--green:#00ff88;--red:#ff4d6a;
+      --text:#e2e8f8;--muted:#4a6080;
+      --font-h:'Orbitron',sans-serif;--font-b:'Space Grotesk',sans-serif;
+    }
+    body.light{
+      --bg:#f0f4ff;--surface:#e4eaf8;--card:#ffffff;--border:#cdd6f0;
+      --accent:#0077cc;--gold:#d4880a;--green:#00a855;--red:#d63040;
+      --text:#0d1a33;--muted:#6b7fa8;
+    }
+    body{background:var(--bg);color:var(--text);font-family:var(--font-b);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s;}
+    body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+      background-image:
+        radial-gradient(1px 1px at 10% 15%,rgba(0,212,255,.25) 0%,transparent 100%),
+        radial-gradient(1px 1px at 30% 60%,rgba(255,255,255,.12) 0%,transparent 100%),
+        radial-gradient(1px 1px at 55% 25%,rgba(0,212,255,.18) 0%,transparent 100%),
+        radial-gradient(1px 1px at 75% 80%,rgba(255,255,255,.08) 0%,transparent 100%),
+        radial-gradient(2px 2px at 85% 35%,rgba(0,212,255,.2) 0%,transparent 100%),
+        radial-gradient(1px 1px at 20% 90%,rgba(255,255,255,.08) 0%,transparent 100%);}
+    body.light::before{opacity:.2;}
+    nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+      padding:0 28px;height:56px;background:rgba(5,10,18,.9);backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);transition:background .3s;}
+    body.light nav{background:rgba(240,244,255,.92);}
+    .nav-brand{font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.06em;}
+    .nav-brand span{color:var(--text);}
+    .live-badge{display:inline-flex;align-items:center;gap:5px;margin-left:10px;
+      background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.2);color:var(--green);
+      border-radius:100px;font-size:10px;font-weight:600;letter-spacing:.1em;padding:3px 10px;}
+    .live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.4s ease infinite;}
+    .nav-right{display:flex;align-items:center;gap:10px;}
+    .r2-badge{font-family:var(--font-h);font-size:11px;color:var(--gold);
+      background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.2);padding:4px 12px;border-radius:6px;}
+    .nav-icon{width:32px;height:32px;border-radius:8px;background:var(--card);border:1px solid var(--border);
+      display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;
+      transition:border-color .2s,background .3s;user-select:none;}
+    .nav-icon:hover{border-color:var(--accent);}
+    .nav-icon.lit{border-color:var(--accent);background:rgba(0,212,255,.08);}
+    .hero{text-align:center;padding:48px 20px 32px;position:relative;z-index:1;}
+    .hero h1{font-family:var(--font-b);font-size:clamp(26px,5vw,50px);font-weight:700;line-height:1.15;margin-bottom:14px;}
+    .hero h1 .ca{color:var(--accent);} .hero h1 .cg{color:var(--gold);}
+    .hero-sub{font-size:14px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.7;}
+    .tabs{display:flex;justify-content:center;gap:6px;margin:24px 0 28px;position:relative;z-index:1;flex-wrap:wrap;}
+    .tab{display:flex;align-items:center;gap:6px;padding:8px 20px;border-radius:100px;
+      border:1px solid var(--border);background:var(--card);color:var(--muted);
+      font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;}
+    .tab.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700;}
+    .tab:not(.active):hover{border-color:var(--accent);color:var(--accent);}
+    .dashboard{display:grid;grid-template-columns:330px 1fr 260px;gap:16px;
+      padding:0 20px 60px;max-width:1200px;margin:0 auto;position:relative;z-index:1;}
+    @media(max-width:960px){.dashboard{grid-template-columns:1fr;}}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:background .3s,border-color .3s;}
+    .panel-header{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--border);}
+    .panel-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text);}
+    .pi{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;}
+    .pi-b{background:rgba(0,212,255,.1);} .pi-g{background:rgba(245,166,35,.1);} .pi-gr{background:rgba(0,255,136,.1);}
+    .panel-body{padding:20px;}
+    .slider-field{margin-bottom:20px;}
+    .slider-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+    .slider-name{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);}
+    .slider-val{font-size:16px;font-weight:700;color:var(--accent);}
+    input[type=range]{width:100%;cursor:pointer;height:4px;border-radius:2px;outline:none;
+      -webkit-appearance:none;appearance:none;
+      background:linear-gradient(to right,var(--accent) var(--pct,50%),var(--border) var(--pct,50%));}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+      background:var(--accent);border:2px solid var(--bg);cursor:pointer;box-shadow:0 0 8px rgba(0,212,255,.5);}
+    .slider-ticks{display:flex;justify-content:space-between;margin-top:5px;font-size:9px;color:var(--muted);letter-spacing:.05em;}
+    .extra-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;}
+    .extra-toggle{display:flex;gap:8px;}
+    .extra-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);
+      background:var(--surface);color:var(--muted);font-family:var(--font-b);
+      font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;}
+    .extra-btn.active{background:rgba(0,212,255,.1);border-color:var(--accent);color:var(--accent);}
+    .predict-btn{width:100%;padding:14px;margin-top:20px;
+      background:linear-gradient(135deg,var(--accent),#0088cc);color:var(--bg);
+      border:none;border-radius:12px;font-family:var(--font-b);font-size:14px;font-weight:700;
+      cursor:pointer;letter-spacing:.03em;transition:transform .15s,box-shadow .15s;}
+    .predict-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,212,255,.35);}
+    .predict-btn.loading{opacity:.7;pointer-events:none;}
+    .predict-btn .bt{display:flex;align-items:center;justify-content:center;gap:6px;}
+    .predict-btn .sp{display:none;width:16px;height:16px;border:2px solid rgba(5,10,18,.3);
+      border-top-color:var(--bg);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto;}
+    .predict-btn.loading .bt{display:none;}
+    .predict-btn.loading .sp{display:block;}
+    .auto-hint{font-size:10px;color:var(--muted);text-align:center;margin-top:8px;letter-spacing:.05em;}
+    .center-panel{display:flex;flex-direction:column;gap:16px;}
+    .gauge-section{padding:24px 20px 16px;display:flex;flex-direction:column;align-items:center;}
+    .panel-status{font-size:10px;color:var(--muted);letter-spacing:.1em;}
+    .gauge-container{position:relative;width:190px;height:190px;margin:12px auto;}
+    .gauge-container svg{width:100%;height:100%;}
+    .gauge-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+    .gauge-score{font-family:var(--font-h);font-size:40px;font-weight:900;color:var(--text);line-height:1;transition:color .4s;}
+    .gauge-out{font-size:10px;color:var(--muted);letter-spacing:.15em;margin-top:4px;}
+    .gauge-grade{margin-top:6px;padding:3px 12px;border-radius:100px;
+      font-size:11px;font-weight:700;letter-spacing:.08em;border:1px solid;transition:all .4s;}
+    .stats-strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);}
+    .stat-cell{padding:14px 10px;text-align:center;border-right:1px solid var(--border);}
+    .stat-cell:last-child{border-right:none;}
+    .stat-v{font-family:var(--font-h);font-size:16px;font-weight:700;}
+    .stat-l{font-size:9px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:3px;}
+    .radar-section{padding:14px 20px 18px;}
+    .radar-wrap{display:flex;justify-content:center;}
+    .ai-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;text-align:center;gap:12px;}
+    .ai-bot{font-size:36px;}
+    .ai-et{font-size:12px;color:var(--muted);line-height:1.7;}
+    .ai-et strong{color:var(--accent);}
+    .tip-card{margin-bottom:10px;background:var(--surface);border:1px solid var(--border);
+      border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start;}
+    .tip-card:last-child{margin-bottom:0;}
+    .tip-icon{font-size:17px;flex-shrink:0;}
+    .tip-text{font-size:11px;color:var(--muted);line-height:1.6;}
+    .comp-title{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 12px;}
+    .comp-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+    .comp-label{font-size:10px;color:var(--muted);width:78px;flex-shrink:0;}
+    .comp-bar-bg{flex:1;background:var(--surface);border-radius:3px;height:4px;overflow:hidden;}
+    .comp-bar{height:100%;border-radius:3px;width:0%;transition:width .9s ease;}
+    .comp-diff{font-size:10px;min-width:30px;text-align:right;font-weight:600;}
+    .pos{color:var(--green);} .neg{color:var(--red);}
+    .h-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);}
+    .h-item:last-child{border-bottom:none;}
+    .h-left{font-size:12px;} .h-time{font-size:10px;color:var(--muted);margin-top:2px;}
+    .h-score{font-family:var(--font-h);font-size:20px;font-weight:700;}
+    .h-empty{padding:32px;text-align:center;font-size:12px;color:var(--muted);}
+    .insight-item{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;font-size:12px;}
+    .insight-item:last-child{border-bottom:none;}
+    .insight-icon{font-size:20px;flex-shrink:0;}
+    .insight-text{color:var(--muted);line-height:1.6;}
+    .insight-text strong{color:var(--text);}
+    /* Modal */
+    .modal-overlay{display:none;position:fixed;inset:0;z-index:200;
+      background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
+      align-items:center;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:18px;
+      padding:28px;width:340px;max-width:90vw;animation:popIn .25s cubic-bezier(.34,1.56,.64,1) both;}
+    .modal-title{font-size:15px;font-weight:700;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
+    .modal-close{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;transition:color .2s;background:none;border:none;font-family:inherit;}
+    .modal-close:hover{color:var(--red);}
+    .setting-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--border);}
+    .setting-row:last-child{border-bottom:none;padding-bottom:0;}
+    .setting-label{font-size:13px;color:var(--text);font-weight:500;}
+    .setting-desc{font-size:10px;color:var(--muted);margin-top:2px;}
+    .tog{width:42px;height:24px;border-radius:12px;background:var(--border);cursor:pointer;
+      position:relative;transition:background .25s;flex-shrink:0;border:none;}
+    .tog.on{background:var(--accent);}
+    .tog::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;
+      border-radius:50%;background:#fff;transition:left .25s;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+    .tog.on::after{left:21px;}
+    /* Toast */
+    .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);
+      background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:10px 22px;font-size:12px;color:var(--text);z-index:300;
+      opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;
+      box-shadow:0 4px 20px rgba(0,0,0,.3);}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes popIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+  </style>
+</head>
+<body>
+  <nav>
+    <div style="display:flex;align-items:center;gap:4px">
+      <span class="nav-brand">Edu<span>Predict</span></span>
+      <span class="live-badge"><span class="live-dot"></span> LIVE AI</span>
+    </div>
+    <div class="nav-right">
+      <span class="r2-badge">R² 98.8%</span>
+      <div class="nav-icon" id="themeBtn" onclick="toggleTheme()" title="Toggle light/dark theme">🌙</div>
+      <div class="nav-icon" onclick="openSettings()" title="Settings">⚙</div>
+      <div class="nav-icon" onclick="resetAll()" title="Reset all inputs to defaults">↺</div>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>Predict Your <span class="ca">Academic</span><br>Performance <span class="cg">Score</span></h1>
+    <p class="hero-sub">Adjust your study habits below. The AI predicts your performance index in real time as you move the sliders.</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('predict',this)">⚡ Predict</div>
+    <div class="tab" onclick="switchTab('compare',this)">📊 Compare</div>
+    <div class="tab" onclick="switchTab('history',this)">📋 History</div>
+    <div class="tab" onclick="switchTab('insights',this)">💡 Insights</div>
+  </div>
+
+  <!-- PREDICT -->
+  <div id="tab-predict" class="dashboard">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="pi pi-b">📖</div>Study Profile</div>
+      </div>
+      <div class="panel-body">
+        <div class="slider-field">
+          <div class="slider-label">
+            <span class="slider-name">Hours Studied Daily</span>
+            <span class="slider-val"><span id="hours_val">5</span> hrs</span>
+          </div>
+          <input type="range" id="hours_studied" min="1" max="9" step="1" value="5" oninput="handleSlider(this,'hours_val')"/>
+          <div class="slider-ticks"><span>1 hr</span><span>5 hrs</span><span>9 hrs</span></div>
+        </div>
+        <div class="slider-field">
+          <div class="slider-label">
+            <span class="slider-name">Previous Scores</span>
+            <span class="slider-val"><span id="scores_val">70</span>%</span>
+          </div>
+          <input type="range" id="previous_scores" min="40" max="99" step="1" value="70" oninput="handleSlider(this,'scores_val')"/>
+          <div class="slider-ticks"><span>40%</span><span>70%</span><span>99%</span></div>
+        </div>
+        <div class="slider-field">
+          <div class="slider-label">
+            <span class="slider-name">Sleep Hours / Night</span>
+            <span class="slider-val"><span id="sleep_val">7</span> hrs</span>
+          </div>
+          <input type="range" id="sleep_hours" min="4" max="10" step="1" value="7" oninput="handleSlider(this,'sleep_val')"/>
+          <div class="slider-ticks"><span>4 hrs</span><span>6–7 hrs</span><span>9 hrs</span></div>
+        </div>
+        <div class="slider-field">
+          <div class="slider-label">
+            <span class="slider-name">Sample Papers Practiced</span>
+            <span class="slider-val" id="papers_val">3</span>
+          </div>
+          <input type="range" id="papers_practiced" min="0" max="9" step="1" value="3" oninput="handleSlider(this,'papers_val')"/>
+          <div class="slider-ticks"><span>0</span><span>4–5</span><span>9</span></div>
+        </div>
+        <div class="extra-label">Extracurricular Activities</div>
+        <div class="extra-toggle">
+          <button class="extra-btn active" id="btn-yes" onclick="setExtra('Yes')">✅ Yes, I participate</button>
+          <button class="extra-btn" id="btn-no" onclick="setExtra('No')">❌ No activities</button>
+        </div>
+        <input type="hidden" id="extracurricular" value="Yes"/>
+        <button class="predict-btn" id="predictBtn" onclick="predict()">
+          <div class="bt">⚡ Predict My Performance</div>
+          <div class="sp"></div>
+        </button>
+        <div class="auto-hint">Auto-predicts on change · or click to force update</div>
+      </div>
+    </div>
+
+    <div class="center-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="pi pi-b">🎯</div>Performance Index</div>
+          <span class="panel-status" id="panelStatus">Not predicted yet</span>
+        </div>
+        <div class="gauge-section">
+          <div class="gauge-container">
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gg" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#00d4ff"/>
+                  <stop offset="100%" stop-color="#0088cc"/>
+                </linearGradient>
+              </defs>
+              <circle cx="100" cy="100" r="75" fill="none" stroke="#172035" stroke-width="12"/>
+              <circle id="gaugeCircle" cx="100" cy="100" r="75" fill="none"
+                      stroke="url(#gg)" stroke-width="12" stroke-linecap="round"
+                      stroke-dasharray="471.24" stroke-dashoffset="471.24"
+                      transform="rotate(-90 100 100)"
+                      style="transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1),stroke .4s ease"/>
+              <g stroke="#172035" stroke-width="1.5">
+                <line x1="100" y1="16" x2="100" y2="26"/>
+                <line x1="100" y1="174" x2="100" y2="184"/>
+                <line x1="16" y1="100" x2="26" y2="100"/>
+                <line x1="174" y1="100" x2="184" y2="100"/>
+              </g>
+            </svg>
+            <div class="gauge-inner">
+              <div class="gauge-score" id="gaugeScore">—</div>
+              <div class="gauge-out">OUT OF 100</div>
+              <div class="gauge-grade" id="gaugeGrade" style="color:var(--muted);border-color:var(--border)">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="stats-strip">
+          <div class="stat-cell">
+            <div class="stat-v" id="statDiff" style="color:var(--muted)">—</div>
+            <div class="stat-l">vs Average</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-v" id="statPct" style="color:var(--muted)">—</div>
+            <div class="stat-l">Percentile</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-v" id="statCount" style="color:var(--muted)">0</div>
+            <div class="stat-l">Predictions</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="pi pi-g">📡</div>Student Radar Profile</div>
+        </div>
+        <div class="radar-section">
+          <div class="radar-wrap"><canvas id="radarCanvas" width="280" height="220"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="display:flex;flex-direction:column">
+      <div class="panel-header">
+        <div class="panel-title"><div class="pi pi-g">💡</div>AI Suggestions</div>
+      </div>
+      <div id="aiEmpty" class="ai-empty">
+        <div class="ai-bot">🤖</div>
+        <div class="ai-et">Adjust sliders or click <strong>Predict</strong> to get personalized AI-powered suggestions</div>
+      </div>
+      <div id="aiContent" style="padding:16px;display:none">
+        <div id="tipsList"></div>
+        <div class="comp-title">Your Profile vs Average Student</div>
+        <div class="comp-row"><div class="comp-label">Study Hours</div><div class="comp-bar-bg"><div class="comp-bar" id="cb-hours"></div></div><div class="comp-diff" id="cd-hours">—</div></div>
+        <div class="comp-row"><div class="comp-label">Prev. Scores</div><div class="comp-bar-bg"><div class="comp-bar" id="cb-scores"></div></div><div class="comp-diff" id="cd-scores">—</div></div>
+        <div class="comp-row"><div class="comp-label">Sleep</div><div class="comp-bar-bg"><div class="comp-bar" id="cb-sleep"></div></div><div class="comp-diff" id="cd-sleep">—</div></div>
+        <div class="comp-row"><div class="comp-label">Papers</div><div class="comp-bar-bg"><div class="comp-bar" id="cb-papers"></div></div><div class="comp-diff" id="cd-papers">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE -->
+  <div id="tab-compare" class="dashboard" style="display:none">
+    <div class="panel" style="grid-column:1/-1">
+      <div class="panel-header"><div class="panel-title"><div class="pi pi-b">📊</div>Score vs Average Breakdown</div></div>
+      <div style="padding:24px"><div id="compareContent" style="color:var(--muted);font-size:13px;text-align:center;padding:40px">Make a prediction first to see comparison data.</div></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="dashboard" style="display:none">
+    <div class="panel" style="grid-column:1/-1">
+      <div class="panel-header">
+        <div class="panel-title"><div class="pi pi-gr">📋</div>Prediction History</div>
+        <span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="clearHistory()">Clear All</span>
+      </div>
+      <div id="historyList"><div class="h-empty">No predictions yet. Go to the Predict tab to get started.</div></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div id="tab-insights" class="dashboard" style="display:none">
+    <div class="panel" style="grid-column:1/-1">
+      <div class="panel-header"><div class="panel-title"><div class="pi pi-g">💡</div>Study Science Insights</div></div>
+      <div class="insight-item"><div class="insight-icon">📖</div><div class="insight-text"><strong>Study Hours is the #1 predictor.</strong> Each additional hour per day correlates with roughly 5–7 index points. Quality matters — active recall beats passive re-reading.</div></div>
+      <div class="insight-item"><div class="insight-icon">📊</div><div class="insight-text"><strong>Previous scores have the highest correlation</strong> with the performance index (r ≈ 0.92). They capture aptitude, habits, and consistency accumulated over time.</div></div>
+      <div class="insight-item"><div class="insight-icon">😴</div><div class="insight-text"><strong>Sleep of 7–8 hours optimizes memory consolidation.</strong> Students sleeping less than 6 hours score 8–12 points lower on average. Oversleeping (9+) correlates with less study time.</div></div>
+      <div class="insight-item"><div class="insight-icon">📝</div><div class="insight-text"><strong>Sample paper practice is highly underrated.</strong> Students who practice 6+ papers score 15–20 points higher on average, building exam familiarity and reducing anxiety.</div></div>
+      <div class="insight-item"><div class="insight-icon">🏃</div><div class="insight-text"><strong>Extracurricular activities show a positive effect.</strong> Participants score 3–5 points higher — likely due to better stress management and time-management skills.</div></div>
+      <div class="insight-item"><div class="insight-icon">🤖</div><div class="insight-text"><strong>Model: CatBoost (Optuna-tuned)</strong> with R² ≈ 0.988 on test set, outperforming XGBoost (0.985) and LightGBM (0.986) on this 10,000-student dataset.</div></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" onclick="closeSettingsOutside(event)">
+    <div class="modal">
+      <div class="modal-title">
+        ⚙ Settings
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Auto-Predict</div><div class="setting-desc">Predict automatically as you adjust sliders</div></div>
+        <button class="tog on" id="togAutoPredict" onclick="toggleSetting('autoPredict',this)"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Animated Counter</div><div class="setting-desc">Animate the score counting up on prediction</div></div>
+        <button class="tog on" id="togAnimCounter" onclick="toggleSetting('animCounter',this)"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Radar Chart</div><div class="setting-desc">Show live radar profile chart</div></div>
+        <button class="tog on" id="togRadar" onclick="toggleSetting('showRadar',this)"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Save History</div><div class="setting-desc">Keep the last 8 predictions in History tab</div></div>
+        <button class="tog on" id="togHistory" onclick="toggleSetting('saveHistory',this)"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+  let extraVal="Yes",predCount=0,historyData=[],autoTimer=null,isLight=false;
+  const settings={autoPredict:true,animCounter:true,showRadar:true,saveHistory:true};
+
+  function showToast(msg,dur=2200){
+    const t=document.getElementById("toast");
+    t.textContent=msg;t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"),dur);
+  }
+
+  function toggleTheme(){
+    isLight=!isLight;
+    document.body.classList.toggle("light",isLight);
+    const btn=document.getElementById("themeBtn");
+    btn.textContent=isLight?"☀️":"🌙";
+    btn.classList.toggle("lit",isLight);
+    drawRadar();
+    showToast(isLight?"☀️ Light theme on":"🌙 Dark theme on");
+  }
+
+  function openSettings(){document.getElementById("settingsModal").classList.add("open");}
+  function closeSettings(){document.getElementById("settingsModal").classList.remove("open");}
+  function closeSettingsOutside(e){if(e.target===document.getElementById("settingsModal"))closeSettings();}
+
+  function toggleSetting(key,btn){
+    settings[key]=!settings[key];
+    btn.classList.toggle("on",settings[key]);
+    const labels={autoPredict:"Auto-Predict",animCounter:"Animated Counter",showRadar:"Radar Chart",saveHistory:"Save History"};
+    showToast(settings[key]?"✅ "+labels[key]+" enabled":"⛔ "+labels[key]+" disabled");
+    if(key==="showRadar"){
+      const rp=document.querySelector(".panel:has(#radarCanvas)");
+      if(rp) rp.style.display=settings.showRadar?"":"none";
+    }
+  }
+
+  function resetAll(){
+    const defs={hours_studied:[5,"hours_val"],previous_scores:[70,"scores_val"],sleep_hours:[7,"sleep_val"],papers_practiced:[3,"papers_val"]};
+    for(const [id,[val,lbl]] of Object.entries(defs)){
+      const el=document.getElementById(id);
+      el.value=val;
+      el.style.setProperty("--pct",((val-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min))*100)+"%");
+      document.getElementById(lbl).textContent=val;
+    }
+    setExtra("Yes");
+    const gs=document.getElementById("gaugeScore");
+    gs.textContent="—";gs.style.color="var(--text)";
+    const gg=document.getElementById("gaugeGrade");
+    gg.textContent="—";gg.style.color="var(--muted)";gg.style.borderColor="var(--border)";gg.style.background="transparent";
+    document.getElementById("gaugeCircle").style.strokeDashoffset="471.24";
+    const sd=document.getElementById("statDiff");sd.textContent="—";sd.style.color="var(--muted)";
+    const sp=document.getElementById("statPct");sp.textContent="—";sp.style.color="var(--muted)";
+    document.getElementById("panelStatus").textContent="Not predicted yet";
+    document.getElementById("aiEmpty").style.display="flex";
+    document.getElementById("aiContent").style.display="none";
+    drawRadar();
+    showToast("↺ All inputs reset to defaults");
+  }
+
+  function handleSlider(el,valId){
+    const min=parseFloat(el.min),max=parseFloat(el.max),val=parseFloat(el.value);
+    el.style.setProperty("--pct",((val-min)/(max-min)*100)+"%");
+    document.getElementById(valId).textContent=el.value;
+    if(settings.showRadar)drawRadar();
+    if(settings.autoPredict){clearTimeout(autoTimer);autoTimer=setTimeout(predict,800);}
+  }
+
+  function setExtra(v){
+    extraVal=v;
+    document.getElementById("extracurricular").value=v;
+    document.getElementById("btn-yes").classList.toggle("active",v==="Yes");
+    document.getElementById("btn-no").classList.toggle("active",v==="No");
+    if(settings.showRadar)drawRadar();
+    if(settings.autoPredict){clearTimeout(autoTimer);autoTimer=setTimeout(predict,800);}
+  }
+
+  function switchTab(name,el){
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    el.classList.add("active");
+    ["predict","compare","history","insights"].forEach(t=>{
+      document.getElementById("tab-"+t).style.display=t===name?"":"none";
+    });
+  }
+
+  function animCount(el,to,dur=900){
+    if(!settings.animCounter){el.textContent=to.toFixed(2);return;}
+    const start=performance.now();
+    const step=now=>{
+      const p=Math.min((now-start)/dur,1),e=1-Math.pow(1-p,3);
+      el.textContent=(to*e).toFixed(1);
+      if(p<1)requestAnimationFrame(step);else el.textContent=to.toFixed(2);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function setGauge(score,color){
+    const circ=471.24,pct=(score-10)/90;
+    document.getElementById("gaugeCircle").style.strokeDashoffset=(circ-pct*circ);
+    document.getElementById("gaugeCircle").style.stroke=color;
+  }
+
+  function drawRadar(){
+    const canvas=document.getElementById("radarCanvas");
+    if(!canvas)return;
+    const ctx=canvas.getContext("2d");
+    const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2+8,r=80;
+    ctx.clearRect(0,0,W,H);
+    const labels=["Hours\nStudied","Previous\nScores","Sleep\nHours","Papers\nPracticed","Extra\nCurr."];
+    const vals=[
+      (parseFloat(document.getElementById("hours_studied").value)-1)/8,
+      (parseFloat(document.getElementById("previous_scores").value)-40)/59,
+      (parseFloat(document.getElementById("sleep_hours").value)-4)/6,
+      parseFloat(document.getElementById("papers_practiced").value)/9,
+      extraVal==="Yes"?1:0.25
+    ];
+    const n=5,ao=-Math.PI/2;
+    const bClr=isLight?"rgba(180,196,230,.8)":"rgba(23,32,53,.9)";
+    const lClr=isLight?"#6b7fa8":"#4a6080";
+    const aClr=isLight?"#0077cc":"#00d4ff";
+    const fClr=isLight?"rgba(0,119,204,.1)":"rgba(0,212,255,.08)";
+    for(let ring=1;ring<=4;ring++){
+      ctx.beginPath();
+      for(let i=0;i<n;i++){const a=ao+(i/n)*2*Math.PI,rr=(ring/4)*r;i===0?ctx.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)):ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}
+      ctx.closePath();ctx.strokeStyle=bClr;ctx.lineWidth=1;ctx.stroke();
+    }
+    for(let i=0;i<n;i++){const a=ao+(i/n)*2*Math.PI;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));ctx.strokeStyle=bClr;ctx.lineWidth=1;ctx.stroke();}
+    ctx.beginPath();
+    for(let i=0;i<n;i++){const a=ao+(i/n)*2*Math.PI,rr=vals[i]*r;i===0?ctx.moveTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)):ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));}
+    ctx.closePath();ctx.fillStyle=fClr;ctx.strokeStyle=aClr;ctx.lineWidth=2;ctx.fill();ctx.stroke();
+    for(let i=0;i<n;i++){const a=ao+(i/n)*2*Math.PI,rr=vals[i]*r;ctx.beginPath();ctx.arc(cx+rr*Math.cos(a),cy+rr*Math.sin(a),4,0,Math.PI*2);ctx.fillStyle=aClr;ctx.fill();}
+    ctx.font="10px 'Space Grotesk'";ctx.fillStyle=lClr;ctx.textAlign="center";
+    for(let i=0;i<n;i++){
+      const a=ao+(i/n)*2*Math.PI,lx=cx+(r+22)*Math.cos(a),ly=cy+(r+22)*Math.sin(a);
+      labels[i].split("\n").forEach((ln,li,arr)=>{ctx.fillText(ln,lx,ly+li*13-(arr.length-1)*6);});
+    }
+  }
+
+  async function predict(){
+    const btn=document.getElementById("predictBtn");
+    btn.classList.add("loading");
+    const payload={
+      hours_studied:document.getElementById("hours_studied").value,
+      previous_scores:document.getElementById("previous_scores").value,
+      extracurricular:extraVal,
+      sleep_hours:document.getElementById("sleep_hours").value,
+      papers_practiced:document.getElementById("papers_practiced").value
+    };
+    try{
+      const res=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const data=await res.json();
+      if(data.success){
+        setGauge(data.score,data.color);
+        const scoreEl=document.getElementById("gaugeScore");scoreEl.style.color=data.color;animCount(scoreEl,data.score);
+        const badge=document.getElementById("gaugeGrade");badge.textContent=data.emoji+" "+data.grade;
+        badge.style.color=data.color;badge.style.borderColor=data.color+"55";badge.style.background=data.color+"18";
+        const diffNum=parseFloat(data.diff_from_avg);
+        const diffEl=document.getElementById("statDiff");diffEl.textContent=(diffNum>=0?"+":"")+diffNum;diffEl.style.color=diffNum>=0?"var(--green)":"var(--red)";
+        const pctEl=document.getElementById("statPct");pctEl.textContent="Top "+(100-data.percentile)+"%";pctEl.style.color=data.color;
+        predCount++;const cntEl=document.getElementById("statCount");cntEl.textContent=predCount;cntEl.style.color="var(--accent)";
+        document.getElementById("panelStatus").textContent="Updated "+new Date().toLocaleTimeString();
+        document.getElementById("aiEmpty").style.display="none";document.getElementById("aiContent").style.display="block";
+        document.getElementById("tipsList").innerHTML=data.tips.map(t=>`<div class="tip-card"><span class="tip-icon">${t.icon}</span><span class="tip-text">${t.text}</span></div>`).join("");
+        const inp={hours:parseFloat(payload.hours_studied),scores:parseFloat(payload.previous_scores),sleep:parseFloat(payload.sleep_hours),papers:parseFloat(payload.papers_practiced)};
+        const mxs={hours:9,scores:99,sleep:10,papers:9};
+        setTimeout(()=>{for(const [k,v] of Object.entries(data.comparisons)){const bar=document.getElementById("cb-"+k),diff=document.getElementById("cd-"+k);if(!bar)continue;bar.style.width=(inp[k]/mxs[k]*100)+"%";bar.style.background=v>=0?"var(--green)":"var(--red)";diff.textContent=(v>=0?"+":"")+v;diff.className="comp-diff "+(v>=0?"pos":"neg");}},200);
+        updateCompare(data,payload);
+        if(settings.saveHistory){historyData.unshift({score:data.score,grade:data.grade,emoji:data.emoji,color:data.color,time:new Date().toLocaleTimeString(),hours:payload.hours_studied,scores:payload.previous_scores});if(historyData.length>8)historyData.pop();renderHistory();}
+      }
+    }catch(e){document.getElementById("panelStatus").textContent="Error – is Flask running?";showToast("⚠️ Could not reach Flask server");}
+    btn.classList.remove("loading");
+  }
+
+  function updateCompare(data,payload){
+    const rows=[{label:"Hours Studied",yours:payload.hours_studied,avg:4.99,max:9,unit:"h"},{label:"Previous Scores",yours:payload.previous_scores,avg:69.45,max:99,unit:"%"},{label:"Sleep Hours",yours:payload.sleep_hours,avg:6.53,max:10,unit:"h"},{label:"Papers Practiced",yours:payload.papers_practiced,avg:4.58,max:9,unit:""},{label:"Performance Index",yours:data.score,avg:55.22,max:100,unit:""}];
+    document.getElementById("compareContent").innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase"><th style="text-align:left;padding:8px 0">Metric</th><th style="text-align:center;padding:8px">You</th><th style="text-align:center;padding:8px">Average</th><th style="text-align:center;padding:8px">Difference</th><th style="text-align:left;padding:8px">Bar</th></tr></thead><tbody>${rows.map(r=>{const diff=(parseFloat(r.yours)-r.avg).toFixed(1);const pY=(parseFloat(r.yours)/r.max*100).toFixed(0);const pA=(r.avg/r.max*100).toFixed(0);const clr=diff>=0?"var(--green)":"var(--red)";const sign=diff>=0?"+":"";return`<tr style="border-top:1px solid var(--border)"><td style="padding:12px 0;color:var(--text)">${r.label}</td><td style="text-align:center;padding:12px;color:var(--accent);font-weight:700">${r.yours}${r.unit}</td><td style="text-align:center;padding:12px;color:var(--muted)">${r.avg}${r.unit}</td><td style="text-align:center;padding:12px;color:${clr};font-weight:700">${sign}${diff}</td><td style="padding:12px"><div style="position:relative;background:var(--surface);border-radius:4px;height:7px;overflow:hidden"><div style="position:absolute;left:0;top:0;height:100%;width:${pA}%;background:var(--border);border-radius:4px"></div><div style="position:absolute;left:0;top:0;height:100%;width:${pY}%;background:${clr};border-radius:4px;opacity:.85"></div></div></td></tr>`;}).join("")}</tbody></table>`;
+  }
+
+  function renderHistory(){
+    const list=document.getElementById("historyList");
+    if(!historyData.length){list.innerHTML='<div class="h-empty">No predictions yet. Go to the Predict tab to get started.</div>';return;}
+    list.innerHTML=historyData.map(h=>`<div class="h-item"><div><div class="h-left">${h.emoji} ${h.grade} &nbsp;·&nbsp; ${h.hours}h study &nbsp;·&nbsp; ${h.scores}% prev</div><div class="h-time">${h.time}</div></div><div style="text-align:right"><div class="h-score" style="color:${h.color}">${h.score}</div><div style="font-size:10px;color:var(--muted)">/ 100</div></div></div>`).join("");
+  }
+
+  function clearHistory(){historyData=[];renderHistory();showToast("🗑 History cleared");}
+
+  document.querySelectorAll("input[type=range]").forEach(el=>{
+    const min=parseFloat(el.min),max=parseFloat(el.max),val=parseFloat(el.value);
+    el.style.setProperty("--pct",((val-min)/(max-min)*100)+"%");
+  });
+  drawRadar();
+  setTimeout(predict,600);
+</script>
+</body>
+</html>
